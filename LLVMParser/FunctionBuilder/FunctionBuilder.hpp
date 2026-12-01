@@ -48,6 +48,7 @@ struct LLVMBuilder::FunctionBuilder
     // FunctionBuilder
     void BuildFunction();
     const LocalVar* GetLocalVar(std::string target);
+    bool HasAlloca(const ExprNode* node);
     TypedValue GetAlloca(const ExprNode* node);
     uint GetVartypeSize(Vartype t){
         return parent.symbolScanner.GetVartypeSize(t, path);
@@ -59,7 +60,7 @@ struct LLVMBuilder::FunctionBuilder
     LLVMBuilder::TypedValue CreateInstanceFuncCall(const InstanceFuncCallNode* n);
     void CreatePrintf(const FuncCallNode* n);
     void CreatePrintf(TypedValue alloca);
-    TypedValue CreateSnprintfFn(TypedValue alloca);
+    TypedValue CreateSnprintfFn(TypedValue value);
     llvm::Value* CreateMalloc(TypedValue size);
     void CreateFree(TypedValue dataPtr);
 
@@ -74,5 +75,5 @@ struct LLVMBuilder::FunctionBuilder
 
     // VectorFunctions
     void CreatePushBack(TypedValue vector, TypedValue v);
-    
+    TypedValue CreateGetVecElemPtr(TypedValue vector, TypedValue index);
 };
