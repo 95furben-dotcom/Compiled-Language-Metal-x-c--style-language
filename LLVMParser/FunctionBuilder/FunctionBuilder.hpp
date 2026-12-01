@@ -58,8 +58,7 @@ struct LLVMBuilder::FunctionBuilder
     void BuildStatement(const StatementNode* statement);
     TypedValue CreateFuncCall(const FuncCallNode* n);
     LLVMBuilder::TypedValue CreateInstanceFuncCall(const InstanceFuncCallNode* n);
-    void CreatePrintf(const FuncCallNode* n);
-    void CreatePrintf(TypedValue alloca);
+    void CreatePrintf(const FuncCallNode* n, bool addEndl);
     TypedValue CreateSnprintfFn(TypedValue value);
     llvm::Value* CreateMalloc(TypedValue size);
     void CreateFree(TypedValue dataPtr);

@@ -1,12 +1,18 @@
 static int main(){ 
     vector<int> a = PrimeFactorize(321);
     int sum = 1;
-    print("Size: ", a.size(),"\n");
+    print("Size: ", a.size());
+
+    printf("Factors: [");
     for(int i = 0; i < a.size(); i++){
-        print("Factor",i,": ",a[i],"\n");
+        printf(a[i]);
+        if(i != a.size() - 1){
+            printf(", ");
+        }
         sum *= a[i];
     }
-    print("Sum: ",sum,"\n");
+    print("]");
+    print("Sum: ",sum);
 }
 
 
@@ -25,10 +31,10 @@ static vector<int> PrimeFactorize(int x){
     }
 
     for(int i = 5; i <= x; i++){
-        print("Testing value ",i,"\n");
-        print("x: ",x,"\n");
+        print("Testing value ",i);
+        print("x: ",x);
         while(x % i == 0){
-            print("x is divisible by ",i,"\n");
+            print("x is divisible by ",i);
             factors.push_back(i);
             x /= i;
         }

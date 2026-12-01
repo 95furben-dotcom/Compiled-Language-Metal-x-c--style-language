@@ -239,7 +239,7 @@ bool LLVMBuilder::FunctionBuilder::HasAlloca(const ExprNode* node){
 }
 
 
-void LLVMBuilder::FunctionBuilder::CreatePrintf(const FuncCallNode* fn){
+void LLVMBuilder::FunctionBuilder::CreatePrintf(const FuncCallNode* fn, bool addEndl){
     if (fn->params->params.empty())
         throw CodeGenError("print takes at least 1 argument");
     for(auto* n : fn->params->params){
@@ -274,8 +274,10 @@ void LLVMBuilder::FunctionBuilder::CreatePrintf(const FuncCallNode* fn){
         }
 
         parent.builder.CreateCall(printfFn, {str_c});
-
     }
+
+    static auto endl = parent.builder.CreateGlobalString("\n");
+    if(addEndl) parent.builder.CreateCall(printfFn, {endl});
 }
 
 
@@ -285,7 +287,11 @@ LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateFuncCall(const FuncC
     }
 
     if(n->funcname == "print"){ 
-        CreatePrintf(n);
+        CreatePrintf(n, true);
+        return {nullptr, PrimitiveType::VOID};
+    }
+     if(n->funcname == "printf"){ 
+        CreatePrintf(n, false);
         return {nullptr, PrimitiveType::VOID};
     }
     auto params = n->params->params;
