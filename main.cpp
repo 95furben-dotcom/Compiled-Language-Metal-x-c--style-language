@@ -14,7 +14,7 @@
 int main(){
     
     //  try {
-        std::string fileconts = ReadFile("ProjectFolder/main.cl");
+        std::string fileconts = ReadFile("ProjectFolder/prime-factorizer.cl");
         auto tokens = Tokenizer::tokenize(fileconts, 0);
         TokenPrinter::tokensToFile(tokens, "ProjectFolder/.cache/tokens.txt");
 
@@ -44,9 +44,11 @@ int main(){
         llvmbuilder.WriteToFile("ProjectFolder/.cache/LLVMOutput.ll");
         llvmbuilder.WriteObjectFile(".cache/program.o");
 
+        printf("Running project:\n\n");
         int rc = std::system("cc .cache/program.o -o .cache/program");
         if (rc == 0) std::system("./.cache/program; echo error: $?");
 
+        printf("\n\nEnded Project");
     // } catch (const std::exception& e) {
     //     std::cerr << "error: " << e.what() << "\n";
     //     return 1;
