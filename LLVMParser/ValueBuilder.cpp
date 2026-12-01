@@ -110,7 +110,7 @@ LLVMBuilder::TypedValue LLVMBuilder::BuildValue(const ExprNode* node, const Path
             else 
                 return {llvm::ConstantInt::getBool(ty, false),n->type};
         }
-        printf("Parsing value %s\n",n->value.c_str());
+        // printf("Parsing value %s\n",n->value.c_str());
         llvm::Constant* c;
         if (ty->isFloatTy())
             c = llvm::ConstantFP::get(ty, (double)std::stof(n->value));   // round to float first
