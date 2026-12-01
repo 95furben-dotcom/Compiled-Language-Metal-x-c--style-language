@@ -1,5 +1,5 @@
 static int main(){ 
-    vector<int> a = PrimeFactorize(321);
+    vector<int> a = PrimeFactorize(140);
     int sum = 1;
     print("Size: ", a.size());
 
