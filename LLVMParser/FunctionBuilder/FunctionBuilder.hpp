@@ -75,5 +75,7 @@ struct LLVMBuilder::FunctionBuilder
 
     // VectorFunctions
     void CreatePushBack(TypedValue vector, TypedValue v);
-    TypedValue CreateGetVecElemPtr(TypedValue vector, TypedValue index);
+    TypedValue CreateGetVecElemPtr(TypedValue vector, TypedValue index){
+        return parent.CreateGetVecElemPtr(vector, index, path);
+    }
 };

@@ -52,20 +52,25 @@ void LLVMBuilder::FunctionBuilder::CreatePushBack(TypedValue vector, TypedValue 
     b.CreateStore(v.value, slot.value);
 }
 
-LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateGetVecElemPtr(TypedValue vector, TypedValue index){
+// exists in LLVMBuilder
+LLVMBuilder::TypedValue LLVMBuilder::CreateGetVecElemPtr(TypedValue vector, TypedValue index, Path path){
     if(!vector.type.vectorType) throw CodeGenError("Can only get elements of vectors");
-    index = parent.CastTo(index, PrimitiveType::ULONG, path);
-    auto& b = parent.builder;
-    
-    llvm::Type* elemType = GetLLVMType(*vector.type.vectorType);
+    index = CastTo(index, PrimitiveType::ULONG, path);
 
-    auto dataPtrF = parent.GetStructField(vector, 0, path).value;
-    auto basePtr = b.CreateLoad(llvm::PointerType::getUnqual(parent.ctx),dataPtrF, "basePtr");
-    llvm::Value* elemPtr = b.CreateInBoundsGEP(
-        elemType, 
-        basePtr, 
-        index.value, 
-        "elem_ptr"
-    );
+    llvm::Type* elemType = GetLLVMType(*vector.type.vectorType, path);
+    llvm::Value* basePtr;
+
+    if (vector.value->getType()->isPointerTy()) {
+        // vector is an address (alloca / global): GEP to field 0, then load the data pointer
+        llvm::Value* dataPtrF = builder.CreateInBoundsGEP(
+            GetLLVMType(vector.type, path), vector.value,
+            {builder.getInt32(0), builder.getInt32(0)}, "dataPtrField");
+        basePtr = builder.CreateLoad(llvm::PointerType::getUnqual(ctx), dataPtrF, "basePtr");
+    } else {
+        // vector is a struct value: pull the data pointer straight out
+        basePtr = builder.CreateExtractValue(vector.value, 0, "basePtr");
+    }
+
+    llvm::Value* elemPtr = builder.CreateInBoundsGEP(elemType, basePtr, index.value, "elem_ptr");
     return {elemPtr, Vartype::NewPtr(*vector.type.vectorType)};
 }

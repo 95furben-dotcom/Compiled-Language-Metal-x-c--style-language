@@ -76,12 +76,12 @@ struct LLVMBuilder{
     bool isSigned(const Vartype& a);
     TypedValue GetStructField(TypedValue s, int fieldIdx, Path path);
 
+    // Functonbuilder/VectorFunctions
+    TypedValue CreateGetVecElemPtr(TypedValue vector, TypedValue index, Path path);
     
     
     struct FunctionBuilder;
-
     void WriteToFile(const std::string& filepath);
-
     void WriteObjectFile(const std::string& path);
     void InitTarget();
 };

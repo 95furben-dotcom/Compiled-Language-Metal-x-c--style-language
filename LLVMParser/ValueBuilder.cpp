@@ -76,6 +76,13 @@ LLVMBuilder::TypedValue LLVMBuilder::CastTo(TypedValue v, const Vartype& target,
 
 LLVMBuilder::TypedValue LLVMBuilder::BuildOprand(TypedValue a, TypedValue b,
                                                  const std::string& op, const Path& path) {
+    if(op == "[]"){
+        if(!a.type.vectorType) throw CodeGenError("No [] operator for non-vectors");
+        auto ptr = CreateGetVecElemPtr(a, b, path);
+        auto returnTy = GetLLVMType(*ptr.type.pointee,path);
+        return {builder.CreateLoad(returnTy, ptr.value),*ptr.type.pointee};
+    }
+    printf("Building operator: %s, %s, %s\n",op.c_str(),vartypeToString(a.type).c_str(),vartypeToString(b.type).c_str());
     Vartype t = commonType(a.type, b.type);
     llvm::Value* x = CastTo(a, t, path).value;
     llvm::Value* y = CastTo(b, t, path).value;
