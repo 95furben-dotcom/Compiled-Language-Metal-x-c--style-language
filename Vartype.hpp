@@ -92,7 +92,7 @@ static std::string vartypeToString(Vartype t){
     if(t.vectorType) 
         return "vector<"+vartypeToString(*t.vectorType)+">";
     if(t.pointee)
-        return "ptr<" + vartypeToString(*t.pointee);
+        return "ptr<" + vartypeToString(*t.pointee)+">";
     throw std::runtime_error("Invalid Vartype: no value");
     
 }
