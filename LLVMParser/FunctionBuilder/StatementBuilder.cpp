@@ -5,7 +5,6 @@
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Value.h"
 #include <algorithm>
-#include <cstddef>
 #include <iostream>
 #include <vector>
 
@@ -156,8 +155,13 @@ void LLVMBuilder::FunctionBuilder::BuildLoop(const WhileNode* node, const Assign
 
 LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::GetAlloca(const ExprNode* node){
     if(auto n = TryCast<OprandNode>(node)){
-        if(n->oprand == "[]")
-            throw CodeGenError("Indexing Oprand Not Implimented");
+        if(n->oprand == "[]"){
+            // return fieldpointer
+            TypedValue instance = GetAlloca(n->v1);
+            TypedValue index = BuildValue(n->v2);
+
+            return CreateGetVecElemPtr(instance, index);
+        }
 
         throw CodeGenError("GetAlloca ExprNode-variation OprandNode uncounted for");
     }
@@ -206,29 +210,74 @@ LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::GetAlloca(const ExprNode* 
 }
 
 
+bool LLVMBuilder::FunctionBuilder::HasAlloca(const ExprNode* node){
+    if(auto n = TryCast<OprandNode>(node)){
+        if(n->oprand == "[]"){
+            return true;
+        }
+        return false;
+    }
+    if(auto n = TryCast<VariableCallNode>(node)){
+        return true;
+    }
+    if(auto n = TryCast<StaticMemberNode>(node)){
+        return true;
+    }
+    if(auto n = TryCast<StringNode>(node)){
+        // even though it must be buildt, it is not this function witch does that
+        // you never get acces to a value when construction this either, only a pointer
+        return true; 
+    }
+    if(auto n = TryCast<FuncCallNode>(node)){
+        return false;
+    }
+
+    if(auto n = TryCast<InstanceMemberNode>(node)){
+        return true;
+    }
+    throw CodeGenError("HasAlloca has unacounted path");
+}
+
+
 void LLVMBuilder::FunctionBuilder::CreatePrintf(const FuncCallNode* fn){
     if (fn->params->params.empty())
         throw CodeGenError("print takes at least 1 argument");
     for(auto* n : fn->params->params){
-        auto alloca = GetAlloca(n);
-        CreatePrintf(alloca);
+        std::optional<TypedValue> v = {};
+        if(HasAlloca(n)){
+            auto alloca = GetAlloca(n);
+            llvm::Value* str_c;
+
+            if(alloca.type.IsString()){
+                auto str_ptr = parent.GetStructField(alloca, 0, path);
+                str_c = parent.builder.CreateLoad(GetLLVMType(str_ptr.type),  str_ptr.value);
+                parent.builder.CreateCall(printfFn, {str_c});
+                continue;
+            }else if(alloca.type.IsPointer() && alloca.type.pointee->primitivetype == PrimitiveType::CHAR){
+                str_c = alloca.value;
+                parent.builder.CreateCall(printfFn, {str_c});
+                continue;
+            }
+            if(alloca.type.IsPointer()){
+                v = {parent.builder.CreateLoad(GetLLVMType(*alloca.type.pointee), alloca.value),*alloca.type.pointee};
+            }else{
+                v = {parent.builder.CreateLoad(GetLLVMType(alloca.type), alloca.value),alloca.type};
+            }
+        }
+        // must do snprintf - needs the value locally
+        llvm::Value* str_c;
+        if(v){
+            str_c = CreateSnprintfFn(v.value()).value;
+        }else{
+            v = BuildValue(n);
+            str_c = CreateSnprintfFn(v.value()).value;
+        }
+
+        parent.builder.CreateCall(printfFn, {str_c});
+
     }
 }
 
-void LLVMBuilder::FunctionBuilder::CreatePrintf(TypedValue alloca){
-    llvm::Value* str_c;
-    if(alloca.type.IsString()){
-        auto str_ptr = parent.GetStructField(alloca, 0, path);
-        str_c = parent.builder.CreateLoad(GetLLVMType(str_ptr.type),  str_ptr.value);
-    }else if(alloca.type.IsPointer() && alloca.type.pointee->primitivetype == PrimitiveType::CHAR){
-        str_c = alloca.value;
-    }
-    else{
-        alloca = CreateSnprintfFn(alloca);
-        str_c = alloca.value;
-    }
-    parent.builder.CreateCall(printfFn, {str_c});
-}
 
 LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateFuncCall(const FuncCallNode* n){
     if(auto f = TryCast<InstanceFuncCallNode>(n)){
@@ -279,14 +328,13 @@ LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateInstanceFuncCall(con
 }
 
 
-LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateSnprintfFn(TypedValue alloca){
-    if(!alloca.type.IsPrimitive()) throw CodeGenError("CreateSnprintfFn only print primitive");
+LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateSnprintfFn(TypedValue v){
+    if(!v.type.IsPrimitive()) throw CodeGenError("CreateSnprintfFn only print primitives: "+vartypeToString(v.type));
     auto& b = parent.builder;
     llvm::Value* buffer = b.CreateAlloca(b.getInt8Ty(), b.getInt32(32), "snprint_buffer");
 
-    TypedValue v = {b.CreateLoad(GetLLVMType(alloca.type),alloca.value,"snprint_value"),alloca.type};
     std::string format;
-    switch(alloca.type.primitivetype.value()){
+    switch(v.type.primitivetype.value()){
         case PrimitiveType::UCHAR:
         case PrimitiveType::USHORT:
         case PrimitiveType::UINT:
