@@ -6,8 +6,7 @@ static int main(){
         print("Factor",i,": ",a[i],"\n");
         sum *= a[i];
     }
-    print("Sum: ",a)
-
+    print("Sum: ",sum,"\n");
 }
 
 
