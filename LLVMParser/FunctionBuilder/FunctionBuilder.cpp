@@ -48,7 +48,7 @@ void fb::BuildFunction(){
     }
 
     if(join(path, '.') == "main"){
-        if(!entry->hasTerminator())
+        if(!parent.builder.GetInsertBlock()->hasTerminator())
             parent.builder.CreateRet(parent.builder.getInt32(0));
     }
 
