@@ -23,6 +23,7 @@ void LLVMBuilder::FunctionBuilder::CreatePushBack(TypedValue vector, TypedValue 
     llvm::Value* capBytes = b.CreateMul(capVal, b.getInt64(GetVartypeSize(*vector.type.vectorType)));
     llvm::Value* needsSpace = b.CreateICmpEQ(sizeVal, capVal);
     needsSpace = b.CreateOr(needsSpace, isStringConst);
+
     // space += 1
     llvm::Value *sizeP1 = parent.builder.CreateAdd(sizeVal, parent.builder.getInt64(1), "spacePlusOne");
     parent.builder.CreateStore(sizeP1, sizeF.value);
@@ -36,12 +37,35 @@ void LLVMBuilder::FunctionBuilder::CreatePushBack(TypedValue vector, TypedValue 
     llvm::Value *newAllocation = CreateMalloc({capBytes,PrimitiveType::ULONG});
 
     // allocate values
-    b.CreateMemCpy(newAllocation,llvm::MaybeAlign(), dataPtrF.value, llvm::MaybeAlign(), capBytes);
+    llvm::Value* oldData = b.CreateLoad(GetLLVMType(dataPtrF.type),dataPtrF.value, "oldData");
+    b.CreateMemCpy(newAllocation,llvm::MaybeAlign(), oldData, llvm::MaybeAlign(), capBytes);
     b.CreateStore(newCap, capF.value); // set new cap
     llvm::Value* dataPtr = b.CreateLoad(llvm::PointerType::getUnqual(parent.ctx),dataPtrF.value, "dataPtr");
     CreateFree({dataPtr,Vartype::NewPtr(PrimitiveType::VOID)});
     b.CreateStore(newAllocation,dataPtrF.value);
-    b.CreateBr(endBB);
 
+    b.CreateBr(endBB);
     b.SetInsertPoint(endBB);
+
+    // add the one
+    auto slot = CreateGetVecElemPtr(vector, {sizeVal,PrimitiveType::ULONG});
+    b.CreateStore(v.value, slot.value);
+}
+
+LLVMBuilder::TypedValue LLVMBuilder::FunctionBuilder::CreateGetVecElemPtr(TypedValue vector, TypedValue index){
+    if(!vector.type.vectorType) throw CodeGenError("Can only get elements of vectors");
+    index = parent.CastTo(index, PrimitiveType::ULONG, path);
+    auto& b = parent.builder;
+    
+    llvm::Type* elemType = GetLLVMType(*vector.type.vectorType);
+
+    auto dataPtrF = parent.GetStructField(vector, 0, path).value;
+    auto basePtr = b.CreateLoad(llvm::PointerType::getUnqual(parent.ctx),dataPtrF, "basePtr");
+    llvm::Value* elemPtr = b.CreateInBoundsGEP(
+        elemType, 
+        basePtr, 
+        index.value, 
+        "elem_ptr"
+    );
+    return {elemPtr, Vartype::NewPtr(*vector.type.vectorType)};
 }
