@@ -95,6 +95,14 @@ namespace Tokenizer{
                     index++;
                     return std::make_unique<operatorToken>("!=");
                 }
+                if(c == '<'){
+                    index++;
+                    return std::make_unique<operatorToken>("<=");
+                }
+                if(c == '>'){
+                    index++;
+                    return std::make_unique<operatorToken>(">=");
+                }
                 return std::make_unique<assignmentToken>(c);
             }
             if(c == '=')
